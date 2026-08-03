@@ -248,7 +248,7 @@ function formatarMensagens() {
                 falaAtual = texto;
             }
 
-            // EM = narrativa
+            // EM = narrativa OU ênfase dentro de fala
             else if (
                 no.nodeType === Node.ELEMENT_NODE &&
                 no.tagName === 'EM'
@@ -257,9 +257,10 @@ function formatarMensagens() {
                 const texto = limparFala(no.textContent);
 
                 if (falaAtual) {
-                    html += `<span class="caiextras-linha-fala"><strong class="caiextras-fala">— ${falaAtual}</strong><span class="caiextras-narracao"> (${texto})</span></span>`;
-                    falaAtual = '';
+                    // EM dentro de uma fala em andamento = ênfase, incorpora à fala
+                    falaAtual += ` ${texto}`;
                 } else {
+                    // EM sem fala anterior = narração/ação isolada
                     html += `<span class="caiextras-linha-narracao"><span class="caiextras-narracao">(${texto})</span></span>`;
                 }
             }
