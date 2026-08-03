@@ -2,6 +2,7 @@
   "name": "Character.ai Plus",
   "entry": "src/index.js",
   "output": "dist/character-ai-plus.user.js",
+  "bundle": true,
   "namespace": "https://github.com/dionesrosa",
   "copyright": "",
   "version": "1.0.9",
