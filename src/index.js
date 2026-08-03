@@ -240,6 +240,11 @@ function formatarMensagens() {
 
                 if (!texto) return;
 
+                // Se o texto for apenas pontuação/espaços (ex: ", " entre um EM e outro),
+                // ignora — não vira uma fala independente
+                const apenasPontuacao = /^[\s,;:.!?…\-–—]+$/.test(texto);
+                if (apenasPontuacao) return;
+
                 falaAtual = texto;
             }
 
