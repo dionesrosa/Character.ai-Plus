@@ -16,103 +16,14 @@ const consultaTodosSegura = (seletor, raiz = document) => {
     }
 };
 
-// Limpeza avançada de falas e ações, removendo excessos de formatação e caracteres comuns
+// Remove marcadores de formatação sem alterar o texto da mensagem.
 function limparFala(texto) {
-    // Remove excessos de espaços e caracteres comuns de formatação
     texto = texto.trim();
 
-    // Limpeza avançada de aspas (remove aspas órfãs, desduplica aspas adjacentes, remove envelopes externos balanceados)
-    texto = limparAspas(texto);
-
-    // Remove travessões e marcadores comuns no início
     texto = texto.replace(/^[-–—]+\s*/, '');
-
-    // Remove marcadores comuns no início e fim (ex: asteriscos, underscores, etc.)
     texto = texto.replace(/^[\s*_]+/, '');
     texto = texto.replace(/[\s*_]+$/, '');
-
-    // Remove excessos de espaços novamente após as limpezas
-    texto = texto.trim();
-
-    return texto;
-}
-
-// Limpeza avançada de aspas (remove aspas órfãs, desduplica aspas adjacentes, remove envelopes externos balanceados)
-function limparAspas(texto) {
-    // Verifica se é string, caso contrário retorna o valor original
-    if (typeof texto !== 'string') return texto;
-
-    // Normaliza e remove excessos de aspas
-    let res = texto.trim();
-
-    // Se o resultado for vazio, retorna imediatamente
-    if (!res) return res;
-
-    // Normaliza aspas curvas e outros tipos comuns para aspas simples ou duplas
-    res = res.replace(/[“”«»]/g, '"');
-    res = res.replace(/[‘’]/g, "'");
-
-    // Função auxiliar para verificar se um caractere é uma aspa
-    const isQuote = c => c === '"' || c === "'";
-
-    // Conta aspas não escapadas em uma string
-    const countQuotes = (s, char) => {
-        let count = 0;
-        for (let i = 0; i < s.length; i++) {
-            if (s[i] === char && (i === 0 || s[i-1] !== '\\')) count++;
-        }
-        return count;
-    };
-
-    // 1. Desduplicar aspas adjacentes (comum em erros de formatação)
-    // Ex: ""Texto"" -> "Texto"
-    res = res.replace(/"+/g, '"').replace(/'+/g, "'");
-
-    // 2. Remover envelopes externos balanceados (ex: "Texto" -> Texto)
-    let changed = true;
-    while (changed) {
-        changed = false;
-        if (res.length >= 2 && isQuote(res[0]) && res[0] === res[res.length - 1]) {
-            let char = res[0];
-            let content = res.slice(1, -1);
-            if (countQuotes(content, char) % 2 === 0) {
-                res = content.trim();
-                changed = true;
-            }
-        }
-    }
-
-    // 3. Limpar aspas órfãs (ímpares) nas extremidades
-    changed = true;
-    while (changed) {
-        changed = false;
-        ['"', "'"].forEach(char => {
-            let count = countQuotes(res, char);
-            if (count % 2 !== 0) {
-                if (res.startsWith(char)) {
-                    res = res.slice(1).trim();
-                    changed = true;
-                } else if (res.endsWith(char)) {
-                    res = res.slice(0, -1).trim();
-                    changed = true;
-                }
-            }
-        });
-    }
-
-    // 4. Se ainda houver aspas órfãs (total ímpar), remove a primeira ocorrência
-    ['"', "'"].forEach(char => {
-        let count = countQuotes(res, char);
-        if (count % 2 !== 0) {
-            let idx = res.indexOf(char);
-            if (idx !== -1) {
-                res = res.slice(0, idx) + res.slice(idx + 1);
-                res = res.trim();
-            }
-        }
-    });
-
-    return res;
+    return texto.trim();
 }
 
 // Log de aviso personalizado
@@ -209,92 +120,93 @@ function formatarMensagens() {
         if (p.dataset.caiextrasFormatado) return;
 
         p.dataset.caiextrasFormatado = '1';
-
-        const nos = Array.from(p.childNodes);
-
-        // Caso especial: apenas um EM (narrativa) sem fala
-        if (
-            nos.length === 1 &&
-            nos[0].nodeType === Node.ELEMENT_NODE &&
-            nos[0].tagName === 'EM'
-        ) {
-
-            const texto = limparFala(nos[0].textContent);
-
-            p.innerHTML = `<span class="caiextras-narracao">(${texto})</span>`;
-
-            return;
-        }
-
-        let html = '';
+        const fragmento = document.createDocumentFragment();
         let falaAtual = '';
 
-        nos.forEach(no => {
+        const adicionarLinhaFala = texto => {
+            const fala = limparFala(texto);
+            if (!fala) return;
 
-            // Texto puro = fala
-            if (
-                no.nodeType === Node.TEXT_NODE
-            ) {
+            const linha = document.createElement('span');
+            linha.className = 'caiextras-linha-fala';
 
-                const texto = limparFala(no.textContent);
+            const destaque = document.createElement('strong');
+            destaque.className = 'caiextras-fala';
+            destaque.textContent = `— ${fala}`;
 
-                if (!texto) return;
+            linha.appendChild(destaque);
+            fragmento.appendChild(linha);
+        };
 
-                falaAtual = texto;
+        const limparFalaAtual = () => {
+            if (!falaAtual) return;
+            adicionarLinhaFala(falaAtual);
+            falaAtual = '';
+        };
+
+        const adicionarNarracao = texto => {
+            const narracao = limparFala(texto);
+            if (!narracao) return;
+
+            if (falaAtual) {
+                limparFalaAtual();
             }
 
-            // EM = narrativa
-            else if (
-                no.nodeType === Node.ELEMENT_NODE &&
-                no.tagName === 'EM'
-            ) {
+            const linha = document.createElement('span');
+            linha.className = 'caiextras-linha-narracao';
 
-                const texto = limparFala(no.textContent);
+            const destaque = document.createElement('span');
+            destaque.className = 'caiextras-narracao';
+            destaque.textContent = `(${narracao})`;
 
-                if (falaAtual) {
-                    html += `<span class="caiextras-linha-fala"><strong class="caiextras-fala">— ${falaAtual}</strong><span class="caiextras-narracao"> (${texto})</span></span>`;
-                    falaAtual = '';
-                } else {
-                    html += `<span class="caiextras-linha-narracao"><span class="caiextras-narracao">(${texto})</span></span>`;
+            linha.appendChild(destaque);
+            fragmento.appendChild(linha);
+        };
+
+        const adicionarTexto = texto => {
+            const partes = texto.split(/\r?\n/);
+
+            partes.forEach((parte, indice) => {
+                if (indice > 0) {
+                    limparFalaAtual();
                 }
-            }
-
-            // LI = fala em lista (ex: ações de grupo)
-            else if (
-                no.nodeType === Node.ELEMENT_NODE &&
-                no.tagName === 'LI'
-            ) {
-                const texto = limparFala(no.textContent);
-
-                if (texto) {
-                    html += `<span class="caiextras-linha-fala"><strong class="caiextras-fala">— ${texto}</strong></span>`;
+                if (parte) {
+                    falaAtual += parte;
                 }
+            });
+        };
 
+        Array.from(p.childNodes).forEach(no => {
+            if (no.nodeType === Node.TEXT_NODE) {
+                adicionarTexto(no.textContent);
                 return;
             }
 
-            // STRONG = fala em negrito (ex: ações de grupo já formatadas)
-            else if (
-                no.nodeType === Node.ELEMENT_NODE &&
-                no.tagName === 'STRONG'
-            ) {
-                const texto = limparFala(no.textContent);
+            if (no.nodeType !== Node.ELEMENT_NODE) return;
 
-                if (texto) {
-                    html += `<span class="caiextras-linha-fala"><strong class="caiextras-fala">— ${texto}</strong></span>`;
-                }
-
+            if (no.tagName === 'EM') {
+                limparFalaAtual();
+                adicionarNarracao(no.textContent);
                 return;
             }
 
+            if (no.tagName === 'BR') {
+                limparFalaAtual();
+                return;
+            }
+
+            if (no.tagName === 'LI' || no.tagName === 'STRONG') {
+                limparFalaAtual();
+                adicionarLinhaFala(no.textContent);
+                return;
+            }
+
+            limparFalaAtual();
+            fragmento.appendChild(no.cloneNode(true));
         });
 
-        // Sobrou fala sem ação
-        if (falaAtual) {
-            html += `<span class="caiextras-linha-fala"><strong class="caiextras-fala">— ${falaAtual}</strong></span>`;
-        }
-
-        p.innerHTML = html;
+        limparFalaAtual();
+        p.replaceChildren(fragmento);
     });
 }
 
@@ -303,13 +215,57 @@ ocultarAnuncios();
 formatarMensagens();
 
 // Observa mudanças no DOM
-const observador = new MutationObserver(() => {
-    ocultarAnuncios();
-    formatarMensagens();
-    fecharModal();
+const observador = new MutationObserver(mutacoes => {
+    mutacoes.forEach(mutacao => {
+        let alvo = mutacao.target;
+
+        if (mutacao.type === 'characterData') {
+            alvo = alvo.parentElement;
+        }
+
+        if (alvo instanceof Element) {
+            const mensagem = alvo.closest(
+                '[data-testid="completed-message"], [data-testid="streaming-message"]'
+            );
+
+            if (mensagem) {
+                mensagem.querySelectorAll('[data-caiextras-formatado]').forEach(elemento => {
+                    elemento.removeAttribute('data-caiextras-formatado');
+                });
+            }
+        }
+
+        mutacao.addedNodes.forEach(no => {
+            if (no.nodeType !== Node.ELEMENT_NODE) return;
+
+            const mensagem = no.closest(
+                '[data-testid="completed-message"], [data-testid="streaming-message"]'
+            );
+
+            if (mensagem) {
+                mensagem.querySelectorAll('[data-caiextras-formatado]').forEach(elemento => {
+                    elemento.removeAttribute('data-caiextras-formatado');
+                });
+            }
+        });
+    });
+
+    observador.disconnect();
+    try {
+        ocultarAnuncios();
+        formatarMensagens();
+        fecharModal();
+    } finally {
+        observador.observe(document.body, {
+            childList: true,
+            characterData: true,
+            subtree: true
+        });
+    }
 });
 
 observador.observe(document.body, {
     childList: true,
+    characterData: true,
     subtree: true
 });
