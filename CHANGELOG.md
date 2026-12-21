@@ -1,3 +1,9 @@
+## [1.0.13] - 2026-12-21
+
+### Fixes
+
+- preserva integralmente mensagens do chat
+
 ## [1.0.12] - 2026-12-21
 
 ### Features
