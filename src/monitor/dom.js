@@ -1,46 +1,122 @@
-import { MESSAGE_SELECTOR } from '../config/selectors.js';
+import {
+    AD_BUTTON_SELECTOR,
+    DIALOG_SELECTOR,
+    MESSAGE_SELECTOR
+} from '../config/selectors.js';
 
-export function iniciarMonitoramento({ aoAtualizar }) {
-    const observador = new MutationObserver(mutacoes => {
-        mutacoes.forEach(mutacao => {
-            let alvo = mutacao.target;
+function obterMensagem(no) {
+    const elemento = no instanceof Element ? no : no.parentElement;
+    if (!(elemento instanceof Element)) return null;
 
-            if (mutacao.type === 'characterData') {
-                alvo = alvo.parentElement;
-            }
+    return elemento.matches(MESSAGE_SELECTOR)
+        ? elemento
+        : elemento.closest(MESSAGE_SELECTOR);
+}
 
-            if (alvo instanceof Element) {
-                const mensagem = alvo.closest(MESSAGE_SELECTOR);
+function adicionarMensagens(no, mensagens) {
+    if (!(no instanceof Element)) return;
 
-                if (mensagem) {
-                    mensagem.querySelectorAll('[data-caiextras-formatado]').forEach(elemento => {
-                        elemento.removeAttribute('data-caiextras-formatado');
-                    });
-                }
-            }
+    const mensagem = obterMensagem(no);
+    if (mensagem) {
+        mensagens.add(mensagem);
+        return;
+    }
 
-            mutacao.addedNodes.forEach(no => {
-                if (no.nodeType !== Node.ELEMENT_NODE) return;
+    no.querySelectorAll(MESSAGE_SELECTOR).forEach(item => mensagens.add(item));
+}
 
-                const mensagem = no.closest(MESSAGE_SELECTOR);
+function invalidarFormatacao(mensagem) {
+    mensagem.querySelectorAll('[data-caiextras-formatado]').forEach(elemento => {
+        elemento.removeAttribute('data-caiextras-formatado');
+    });
+}
 
-                if (mensagem) {
-                    mensagem.querySelectorAll('[data-caiextras-formatado]').forEach(elemento => {
-                        elemento.removeAttribute('data-caiextras-formatado');
-                    });
-                }
-            });
-        });
+export function iniciarMonitoramento({
+    aoAtualizarMensagem,
+    aoAtualizarAnuncios,
+    aoFecharModal
+}) {
+    let agendado = false;
+    const mensagensPendentes = new Set();
+    let atualizarAnuncios = false;
+    let fecharModalPendente = false;
 
+    const detectarAtualizacaoDeInterface = no => {
+        const elemento = no instanceof Element ? no : no.parentElement;
+        if (!(elemento instanceof Element)) return;
+
+        if (elemento.matches(AD_BUTTON_SELECTOR) || elemento.querySelector(AD_BUTTON_SELECTOR)) {
+            atualizarAnuncios = true;
+        }
+
+        const dialogo = elemento.matches(DIALOG_SELECTOR)
+            ? elemento
+            : elemento.closest(DIALOG_SELECTOR) || elemento.querySelector(DIALOG_SELECTOR);
+
+        if (dialogo) {
+            fecharModalPendente = true;
+        }
+    };
+
+    const processarAtualizacoes = () => {
+        agendado = false;
         observador.disconnect();
+
         try {
-            aoAtualizar();
+            mensagensPendentes.forEach(aoAtualizarMensagem);
+            mensagensPendentes.clear();
+
+            if (atualizarAnuncios) {
+                aoAtualizarAnuncios();
+                atualizarAnuncios = false;
+            }
+
+            if (fecharModalPendente) {
+                aoFecharModal();
+                fecharModalPendente = false;
+            }
         } finally {
             observador.observe(document.body, {
                 childList: true,
                 characterData: true,
                 subtree: true
             });
+        }
+    };
+
+    const agendarAtualizacoes = () => {
+        if (agendado) return;
+        agendado = true;
+        requestAnimationFrame(processarAtualizacoes);
+    };
+
+    const observador = new MutationObserver(mutacoes => {
+        mutacoes.forEach(mutacao => {
+            if (mutacao.type === 'characterData') {
+                const mensagem = obterMensagem(mutacao.target);
+                if (mensagem) {
+                    mensagensPendentes.add(mensagem);
+                    invalidarFormatacao(mensagem);
+                }
+                detectarAtualizacaoDeInterface(mutacao.target);
+                return;
+            }
+
+            const mensagemDoAlvo = obterMensagem(mutacao.target);
+            if (mensagemDoAlvo) {
+                mensagensPendentes.add(mensagemDoAlvo);
+                invalidarFormatacao(mensagemDoAlvo);
+            }
+
+            mutacao.addedNodes.forEach(no => {
+                adicionarMensagens(no, mensagensPendentes);
+                detectarAtualizacaoDeInterface(no);
+            });
+        });
+
+        mensagensPendentes.forEach(invalidarFormatacao);
+        if (mensagensPendentes.size || atualizarAnuncios || fecharModalPendente) {
+            agendarAtualizacoes();
         }
     });
 

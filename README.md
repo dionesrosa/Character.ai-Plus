@@ -18,7 +18,7 @@ Este userscript melhora a leitura das mensagens do Character.ai, organizando fal
 - Remove blocos de anúncios do layout
 - Destaca falas com travessão (—)
 - Converte narrações para um estilo visual mais legível
-- Mantém o texto e as aspas originais das mensagens
+- Preserva integralmente o conteúdo das mensagens e aplica apenas formatação visual
 - Organiza as mensagens em blocos mais fáceis de acompanhar
 
 ## 🚀 Instalação

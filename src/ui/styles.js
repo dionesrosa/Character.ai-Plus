@@ -3,6 +3,17 @@ export function aplicarEstilos() {
         .caiextras-linha-fala {
             display: block;
             margin: 6px 0;
+            font-weight: 600;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .caiextras-linha-fala::before {
+            content: "— ";
+        }
+
+        .caiextras-linha-fala[data-caiextras-prefix="true"]::before {
+            content: "";
         }
 
         .caiextras-linha-fala + .caiextras-linha-fala {
@@ -12,16 +23,27 @@ export function aplicarEstilos() {
         .caiextras-linha-narracao {
             display: block;
             margin: 6px 0;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
         }
 
-        .caiextras-fala {
-            font-weight: 600;
-        }
-
-        .caiextras-narracao {
+        .caiextras-linha-narracao {
             color: #ff8ac7;
             font-style: italic;
             opacity: .9;
+        }
+
+        .caiextras-linha-fala em {
+            color: #ff8ac7;
+            opacity: .9;
+        }
+
+        .caiextras-linha-narracao::before {
+            content: "(";
+        }
+
+        .caiextras-linha-narracao::after {
+            content: ")";
         }
 
         [data-testid="completed-message"] ul,

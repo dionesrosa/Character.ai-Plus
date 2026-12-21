@@ -1,95 +1,92 @@
 import { MESSAGE_CONTENT_SELECTOR } from '../config/selectors.js';
-import { limparFala } from '../core/formatting.js';
 
-export function formatarMensagens() {
-    document.querySelectorAll(MESSAGE_CONTENT_SELECTOR).forEach(paragrafo => {
-        if (paragrafo.dataset.caiextrasFormatado) return;
+function obterConteudos(raiz) {
+    if (raiz instanceof Element && raiz.matches(MESSAGE_CONTENT_SELECTOR)) {
+        return [raiz];
+    }
 
-        paragrafo.dataset.caiextrasFormatado = '1';
-        const fragmento = document.createDocumentFragment();
-        let falaAtual = '';
+    return Array.from(raiz.querySelectorAll(MESSAGE_CONTENT_SELECTOR));
+}
 
-        const adicionarLinhaFala = texto => {
-            const fala = limparFala(texto);
-            if (!fala) return;
+function isLinhaFormatada(no) {
+    return no.nodeType === Node.ELEMENT_NODE && (
+        no.classList.contains('caiextras-linha-fala') ||
+        no.classList.contains('caiextras-linha-narracao')
+    );
+}
 
-            const linha = document.createElement('span');
-            linha.className = 'caiextras-linha-fala';
+function criarLinhaFala(nos, fragmento) {
+    const texto = nos.map(no => no.textContent || '').join('');
+    if (!texto.trim()) {
+        nos.forEach(no => fragmento.appendChild(no));
+        return;
+    }
 
-            const destaque = document.createElement('strong');
-            destaque.className = 'caiextras-fala';
-            destaque.textContent = `— ${fala}`;
+    const linha = document.createElement('span');
+    linha.className = 'caiextras-linha-fala';
 
-            linha.appendChild(destaque);
-            fragmento.appendChild(linha);
-        };
+    if (/^[-–—]/.test(texto.trimStart())) {
+        linha.dataset.caiextrasPrefix = 'true';
+    }
 
-        const limparFalaAtual = () => {
-            if (!falaAtual) return;
-            adicionarLinhaFala(falaAtual);
-            falaAtual = '';
-        };
+    nos.forEach(no => linha.appendChild(no));
+    fragmento.appendChild(linha);
+}
 
-        const adicionarNarracao = texto => {
-            const narracao = limparFala(texto);
-            if (!narracao) return;
+function formatarParagrafo(paragrafo) {
+    const nosOriginais = Array.from(paragrafo.childNodes);
+    const textoOriginal = paragrafo.textContent;
+    const fragmento = document.createDocumentFragment();
+    let nosDeFala = [];
 
-            if (falaAtual) {
-                limparFalaAtual();
-            }
+    const finalizarFala = () => {
+        if (!nosDeFala.length) return;
+        criarLinhaFala(nosDeFala, fragmento);
+        nosDeFala = [];
+    };
+
+    nosOriginais.forEach(no => {
+        if (isLinhaFormatada(no)) {
+            finalizarFala();
+            fragmento.appendChild(no);
+            return;
+        }
+
+        if (no.nodeType === Node.ELEMENT_NODE && no.tagName === 'BR') {
+            finalizarFala();
+            fragmento.appendChild(no);
+            return;
+        }
+
+        if (no.nodeType === Node.ELEMENT_NODE && no.tagName === 'EM') {
+            finalizarFala();
 
             const linha = document.createElement('span');
             linha.className = 'caiextras-linha-narracao';
-
-            const destaque = document.createElement('span');
-            destaque.className = 'caiextras-narracao';
-            destaque.textContent = `(${narracao})`;
-
-            linha.appendChild(destaque);
+            linha.appendChild(no);
             fragmento.appendChild(linha);
-        };
+            return;
+        }
 
-        const adicionarTexto = texto => {
-            texto.split(/\r?\n/).forEach((parte, indice) => {
-                if (indice > 0) {
-                    limparFalaAtual();
-                }
-                if (parte) {
-                    falaAtual += parte;
-                }
-            });
-        };
+        nosDeFala.push(no);
+    });
 
-        Array.from(paragrafo.childNodes).forEach(no => {
-            if (no.nodeType === Node.TEXT_NODE) {
-                adicionarTexto(no.textContent);
-                return;
-            }
+    finalizarFala();
+    paragrafo.replaceChildren(fragmento);
 
-            if (no.nodeType !== Node.ELEMENT_NODE) return;
+    if (paragrafo.textContent !== textoOriginal) {
+        paragrafo.replaceChildren(...nosOriginais);
+        paragrafo.removeAttribute('data-caiextras-formatado');
+        console.error('[C.AI-Extras] A formatação foi cancelada para preservar o texto original.');
+        return;
+    }
 
-            if (no.tagName === 'EM') {
-                limparFalaAtual();
-                adicionarNarracao(no.textContent);
-                return;
-            }
+    paragrafo.dataset.caiextrasFormatado = '1';
+}
 
-            if (no.tagName === 'BR') {
-                limparFalaAtual();
-                return;
-            }
-
-            if (no.tagName === 'LI' || no.tagName === 'STRONG') {
-                limparFalaAtual();
-                adicionarLinhaFala(no.textContent);
-                return;
-            }
-
-            limparFalaAtual();
-            fragmento.appendChild(no.cloneNode(true));
-        });
-
-        limparFalaAtual();
-        paragrafo.replaceChildren(fragmento);
+export function formatarMensagens(raiz = document) {
+    obterConteudos(raiz).forEach(paragrafo => {
+        if (paragrafo.dataset.caiextrasFormatado) return;
+        formatarParagrafo(paragrafo);
     });
 }

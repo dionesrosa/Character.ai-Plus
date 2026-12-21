@@ -9,11 +9,9 @@ function iniciar() {
     ocultarAnuncios();
     formatarMensagens();
     iniciarMonitoramento({
-        aoAtualizar: () => {
-            ocultarAnuncios();
-            formatarMensagens();
-            fecharModal();
-        }
+        aoAtualizarMensagem: formatarMensagens,
+        aoAtualizarAnuncios: ocultarAnuncios,
+        aoFecharModal: fecharModal
     });
 }
 
