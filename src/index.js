@@ -10,8 +10,8 @@ function iniciar() {
     formatarMensagens();
     iniciarMonitoramento({
         aoAtualizarMensagem: formatarMensagens,
-        aoAtualizarAnuncios: ocultarAnuncios,
-        aoFecharModal: fecharModal
+        //aoAtualizarAnuncios: ocultarAnuncios,
+        //aoFecharModal: fecharModal
     });
 }
 
