@@ -6,7 +6,7 @@ import { iniciarMonitoramento } from './monitor/dom.js';
 
 function iniciar() {
     aplicarEstilos();
-    ocultarAnuncios();
+    //ocultarAnuncios();
     formatarMensagens();
     iniciarMonitoramento({
         aoAtualizarMensagem: formatarMensagens,
