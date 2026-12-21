@@ -18,7 +18,7 @@ Este userscript melhora a leitura das mensagens do Character.ai, organizando fal
 - Remove blocos de anúncios do layout
 - Destaca falas com travessão (—)
 - Converte narrações para um estilo visual mais legível
-- Limpa ruídos de formatação como aspas, asteriscos e underscores
+- Mantém o texto e as aspas originais das mensagens
 - Organiza as mensagens em blocos mais fáceis de acompanhar
 
 ## 🚀 Instalação
@@ -43,12 +43,31 @@ O [userscript-builder](https://github.com/dionesrosa/userscript-builder) lê os 
 - `usb release patch|minor|major` — atualiza a versão e cria um release
 - `usb publish` — publica o build no GitHub Releases
 
+Execute a partir da raiz do projeto:
+
+```bat
+cd /d D:\DEV\Tampermonkey\Character.ai-Plus
+usb build
+```
+
+Se o comando `usb` não estiver disponível:
+
+```bat
+cd /d D:\DEV\Tampermonkey\Character.ai-Plus
+node D:\DEV\Tampermonkey\UserScript-Builder\bin\usb.js build
+```
+
 > Para quem apenas vai usar o script, o fluxo mais simples é instalar o userscript diretamente pelo link de instalação acima.
 
 ## 🧩 Estrutura do projeto
 
-- [src/index.js](src/index.js): lógica principal do userscript
+- `src/config/`: seletores da interface do Character.ai
+- `src/core/`: utilitários de formatação de texto
+- `src/monitor/`: observação de mudanças no DOM durante a geração
+- `src/ui/`: estilos e funcionalidades visuais
+- [src/index.js](src/index.js): inicialização e integração dos módulos
 - [userscript.config.json](userscript.config.json): metadados e configuração do build
+- `dist/character-ai-plus.user.js`: bundle gerado pelo USB; não é fonte principal
 
 ## 👤 Autor
 

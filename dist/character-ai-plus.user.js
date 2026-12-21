@@ -19,90 +19,65 @@
     'use strict';
 
     (() => {
-      // src/index.js
-      var consultaTodosSegura = (seletor, raiz = document) => {
-        try {
-          return Array.from(raiz.querySelectorAll(seletor));
-        } catch (e) {
-          return [];
-        }
-      };
-      function limparFala(texto) {
-        texto = texto.trim();
-        texto = texto.replace(/^[-–—]+\s*/, "");
-        texto = texto.replace(/^[\s*_]+/, "");
-        texto = texto.replace(/[\s*_]+$/, "");
-        return texto.trim();
-      }
-      GM_addStyle(`
-        .caiextras-linha-fala {
-            display: block;
-            margin: 6px 0;
-        }
+      // src/config/selectors.js
+      var MESSAGE_SELECTOR = '[data-testid="completed-message"], [data-testid="streaming-message"]';
+      var MESSAGE_CONTENT_SELECTOR = `
+        [data-testid="completed-message"] p,
+        [data-testid="streaming-message"] p,
+        [data-testid="completed-message"] li,
+        [data-testid="streaming-message"] li
+    `;
+      var AD_BUTTON_SELECTOR = "button";
+      var AD_LABEL = "Ocultar an\xFAncios";
+      var CLOSE_MODAL_SELECTOR = 'button[aria-label="Fechar"]';
+      var DIALOG_SELECTOR = '[role="dialog"]';
     
-        .caiextras-linha-narracao {
-            display: block;
-            margin: 6px 0;
-        }
-    
-        .caiextras-fala {
-            font-weight: 600;
-        }
-    
-        .caiextras-narracao {
-            color: #ff8ac7;
-            font-style: italic;
-            opacity: .9;
-        }
-    
-        [data-testid="completed-message"] ul,
-        [data-testid="streaming-message"] ul {
-            list-style: none !important;
-            padding-left: 0 !important;
-            margin: 0 !important;
-        }
-    `);
+      // src/ui/ads.js
       function ocultarAnuncios() {
         try {
-          const banners = consultaTodosSegura("button").forEach((banner) => {
-            if (banner.dataset.caiextrasProcessado) return;
-            banner.dataset.caiextrasProcessado = "1";
-            const temTexto = banner.textContent.includes("Ocultar an\xFAncios");
-            const temAriaLabel = banner.getAttribute("aria-label")?.includes("Ocultar an\xFAncios") || false;
+          document.querySelectorAll(AD_BUTTON_SELECTOR).forEach((botao) => {
+            if (botao.dataset.caiextrasProcessado) return;
+            botao.dataset.caiextrasProcessado = "1";
+            const temTexto = botao.textContent.includes(AD_LABEL);
+            const temAriaLabel = botao.getAttribute("aria-label")?.includes(AD_LABEL) || false;
             if (temTexto || temAriaLabel) {
-              banner.closest("div.w-full")?.style.setProperty("display", "none", "important");
+              botao.closest("div.w-full")?.style.setProperty("display", "none", "important");
             }
           });
         } catch (erro) {
           console.error("[C.AI-Extras] Erro ao ocultar an\xFAncios:", erro);
         }
       }
+    
+      // src/ui/modal.js
       var fechandoModal = false;
       function fecharModal() {
         if (fechandoModal) return;
         fechandoModal = true;
         let tentativas = 0;
         const timer = setInterval(() => {
-          const botao = document.querySelector('button[aria-label="Fechar"]');
+          const botao = document.querySelector(CLOSE_MODAL_SELECTOR);
           if (botao) {
             botao.click();
           }
-          const dialog = document.querySelector('[role="dialog"]');
+          const dialog = document.querySelector(DIALOG_SELECTOR);
           if (++tentativas >= 20 || !dialog) {
             clearInterval(timer);
             fechandoModal = false;
           }
         }, 100);
       }
+    
+      // src/core/formatting.js
+      function limparFala(texto) {
+        return texto.trim().replace(/^[-–—]+\s*/, "").replace(/^[\s*_]+/, "").replace(/[\s*_]+$/, "").trim();
+      }
+    
+      // src/ui/messages.js
       function formatarMensagens() {
-        document.querySelectorAll(`
-            [data-testid="completed-message"] p,
-            [data-testid="streaming-message"] p,
-            [data-testid="completed-message"] li,
-            [data-testid="streaming-message"] li
-        `).forEach((p) => {
-          if (p.dataset.caiextrasFormatado) return;
-          p.dataset.caiextrasFormatado = "1";
+        document.querySelectorAll(MESSAGE_CONTENT_SELECTOR).forEach((paragrafo) => {
+          if (paragrafo.dataset.caiextrasFormatado) return;
+          paragrafo.dataset.caiextrasFormatado = "1";
           const fragmento = document.createDocumentFragment();
           let falaAtual = "";
           const adicionarLinhaFala = (texto) => {
@@ -136,8 +111,7 @@
             fragmento.appendChild(linha);
           };
           const adicionarTexto = (texto) => {
-            const partes = texto.split(/\r?\n/);
-            partes.forEach((parte, indice) => {
+            texto.split(/\r?\n/).forEach((parte, indice) => {
               if (indice > 0) {
                 limparFalaAtual();
               }
@@ -146,7 +120,7 @@
               }
             });
           };
-          Array.from(p.childNodes).forEach((no) => {
+          Array.from(paragrafo.childNodes).forEach((no) => {
             if (no.nodeType === Node.TEXT_NODE) {
               adicionarTexto(no.textContent);
               return;
@@ -170,57 +144,104 @@
             fragmento.appendChild(no.cloneNode(true));
           });
           limparFalaAtual();
-          p.replaceChildren(fragmento);
+          paragrafo.replaceChildren(fragmento);
         });
       }
-      ocultarAnuncios();
-      formatarMensagens();
-      var observador = new MutationObserver((mutacoes) => {
-        mutacoes.forEach((mutacao) => {
-          let alvo = mutacao.target;
-          if (mutacao.type === "characterData") {
-            alvo = alvo.parentElement;
-          }
-          if (alvo instanceof Element) {
-            const mensagem = alvo.closest(
-              '[data-testid="completed-message"], [data-testid="streaming-message"]'
-            );
-            if (mensagem) {
-              mensagem.querySelectorAll("[data-caiextras-formatado]").forEach((elemento) => {
-                elemento.removeAttribute("data-caiextras-formatado");
-              });
+    
+      // src/ui/styles.js
+      function aplicarEstilos() {
+        GM_addStyle(`
+            .caiextras-linha-fala {
+                display: block;
+                margin: 6px 0;
             }
-          }
-          mutacao.addedNodes.forEach((no) => {
-            if (no.nodeType !== Node.ELEMENT_NODE) return;
-            const mensagem = no.closest(
-              '[data-testid="completed-message"], [data-testid="streaming-message"]'
-            );
-            if (mensagem) {
-              mensagem.querySelectorAll("[data-caiextras-formatado]").forEach((elemento) => {
-                elemento.removeAttribute("data-caiextras-formatado");
-              });
+    
+            .caiextras-linha-fala + .caiextras-linha-fala {
+                margin-top: 16px;
             }
+    
+            .caiextras-linha-narracao {
+                display: block;
+                margin: 6px 0;
+            }
+    
+            .caiextras-fala {
+                font-weight: 600;
+            }
+    
+            .caiextras-narracao {
+                color: #ff8ac7;
+                font-style: italic;
+                opacity: .9;
+            }
+    
+            [data-testid="completed-message"] ul,
+            [data-testid="streaming-message"] ul {
+                list-style: none !important;
+                padding-left: 0 !important;
+                margin: 0 !important;
+            }
+        `);
+      }
+    
+      // src/monitor/dom.js
+      function iniciarMonitoramento({ aoAtualizar }) {
+        const observador = new MutationObserver((mutacoes) => {
+          mutacoes.forEach((mutacao) => {
+            let alvo = mutacao.target;
+            if (mutacao.type === "characterData") {
+              alvo = alvo.parentElement;
+            }
+            if (alvo instanceof Element) {
+              const mensagem = alvo.closest(MESSAGE_SELECTOR);
+              if (mensagem) {
+                mensagem.querySelectorAll("[data-caiextras-formatado]").forEach((elemento) => {
+                  elemento.removeAttribute("data-caiextras-formatado");
+                });
+              }
+            }
+            mutacao.addedNodes.forEach((no) => {
+              if (no.nodeType !== Node.ELEMENT_NODE) return;
+              const mensagem = no.closest(MESSAGE_SELECTOR);
+              if (mensagem) {
+                mensagem.querySelectorAll("[data-caiextras-formatado]").forEach((elemento) => {
+                  elemento.removeAttribute("data-caiextras-formatado");
+                });
+              }
+            });
           });
+          observador.disconnect();
+          try {
+            aoAtualizar();
+          } finally {
+            observador.observe(document.body, {
+              childList: true,
+              characterData: true,
+              subtree: true
+            });
+          }
         });
-        observador.disconnect();
-        try {
-          ocultarAnuncios();
-          formatarMensagens();
-          fecharModal();
-        } finally {
-          observador.observe(document.body, {
-            childList: true,
-            characterData: true,
-            subtree: true
-          });
-        }
-      });
-      observador.observe(document.body, {
-        childList: true,
-        characterData: true,
-        subtree: true
-      });
+        observador.observe(document.body, {
+          childList: true,
+          characterData: true,
+          subtree: true
+        });
+      }
+    
+      // src/index.js
+      function iniciar() {
+        aplicarEstilos();
+        ocultarAnuncios();
+        formatarMensagens();
+        iniciarMonitoramento({
+          aoAtualizar: () => {
+            ocultarAnuncios();
+            formatarMensagens();
+            fecharModal();
+          }
+        });
+      }
+      iniciar();
     })();
     
 })();
