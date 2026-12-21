@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Character.ai Plus
 // @namespace    https://github.com/dionesrosa
-// @version      1.0.15
+// @version      1.0.16
 // @description  Ajustes específicos para o Character.ai
 // @author       Diones Souza
 // @icon         data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAFEUlEQVR4nOxZS0gbWxiezGhi0mfM1GkaQx6EJpC22XURSiltaCmldOPCPjZpaAuFLkpLuQ3qIbgRdXEfQu/i3p1dFYSgIqJBVFB8gC5cBU00kSQmmYjPaK56Lmdopp2bSTqO4U4u3A9+mcn/n3++b85//jMHq7AiAACcTyQSP4VCoYbl5WUdTdPyTCaDF4svJzQazVFtbW3OZDJFzGbzF4qi2n0+36agwQCAKrfb/adWqz3AMAxWgul0ur88Hs8nAEDpF/jx40fqxo0bcakJFzOn07nm9Xp1vOS9Xq/WZrPtSk3yR2a327cBAHUFZeN0OhNSkxNqN2/ejObLifkTiUT+mJiYoASvMokxNjZWH4vFfmZuULeppAUr1PR6fQ4AcBpPJBLeeDxOSP1Wj4toNFqdSqXeEmq1+lMoFKqVmpAYkCRJEQRBtGcymaIbWiVDLper8HQ6LZeaiFjQNK2UyWQyCCGUmosoKBQKDK908na7HXv9+jVmsVgKfHnukrfEYqbVauHm5iaqEJhMJqFSqeT45XI5/Fe+LsXCZDJhZ86cYa4vXLiAXbx4kTdO8jddzBQKBZycnGRmYHh4GOI4XjADFS0gbxqNhvf3Y5fQuXPnylIaCKdOnRIcS9N0SX9R5Ujhmzdv4NzcHMzlcsxUrq+vw8HBQXj//v1jv8kHDx7AkZEReHR0xOSKRqOwo6MDXr9+Hc7OzjI2NDTExlssFvZ3ZMcqoUuXLsGZmRlYCp2dnYLJt7a2ssT/id3dXfYadZv8mKtXr3LiCIIQJgA5pqamOIN3dnZgPB5nZ+Lg4AA2NjYKIt/Q0MDJhYQEg0G4trZWIKYsAtxuN+dhAABYU1PD+CiKgm1tbfDJkyeCyKOdfmFhgc0XDofhtWvXWN+jR4/gxsZGeQWMjo6yg7q7u0/UQaxWK4eEy+UqiHn37p1oAbxd6PLly+x1T0+P4G7BB53u2xl8e3sbCwQCBTF+v190fl4BVVXfvq5P+q30fa79/X3efNlsVnR+XgGrq6vstcvlEp0cIR6Ps9cajQZzOBwFMbdv3z7RMwpqsqWlha071G2ePn3KWZTPnj2DDx8+5O02fr8fvn//nolDv1VXVzN1ncf09DSsq6tjx9hsNhiLxcq7iM+ePQsjkQhn8Pz8POzv74ehUIi539vbg/fu3eMQQWLzePz4Mev78OEDJxfaDAOBABwfH4fZbJbjK4sAZKjV8fXp79HX18fG3717l+NrampifejBvb29JXOVXQAyNNVdXV2cEkBYXFyEHo+Hs7WrVCq236MNz2w2c3KhUmpubobpdJqTa2BggNlTxAqQfb0pCYIgMKvViimVSiyZTGLRaJQ3Dh3xrly5ggWDQWxra4s3BnUllEulUmFLS0tYJpMRvXjlcjkmSEClAgmo6BOZEPwvQGr89wXIZDKpOYgG4o6r1eojqYmIhVqtPsRJksxJTUQsSJLcw41GY0RqImJhMBhCuNls/iI1EbEwGo2fcYqi2uvr6w+kJnNcGI3GHEmSvzE3z58///0k514p7NWrV+2sGgAAfuvWrRWpSQm1O3fuhAumBABQZ7fbt6Um9yNzOBybAAD+/+kBAM5/VSc5UT5DVQIAIEsuDlROL168+FWv1+ekJpw3tGBfvnzZwce36HcEAOB0KpV6Gw6HG1dWVgw0Tdek02ni8PCw5As4KdDhiSTJQ7RJGQyGZZPJ9JkkyV98Pt8uX/zfAQAA//8HPtZu/0xTBAAAAABJRU5ErkJggg==
@@ -27,8 +27,6 @@
         [data-testid="completed-message"] li,
         [data-testid="streaming-message"] li
     `;
-      var AD_BUTTON_SELECTOR = "button";
-      var DIALOG_SELECTOR = '[role="dialog"]';
     
       // src/ui/messages.js
       function obterConteudos(raiz) {
@@ -161,96 +159,40 @@
       }
     
       // src/monitor/dom.js
-      function obterMensagem(no) {
-        const elemento = no instanceof Element ? no : no.parentElement;
-        if (!(elemento instanceof Element)) return null;
-        return elemento.matches(MESSAGE_SELECTOR) ? elemento : elemento.closest(MESSAGE_SELECTOR);
-      }
-      function adicionarMensagens(no, mensagens) {
-        if (!(no instanceof Element)) return;
-        const mensagem = obterMensagem(no);
-        if (mensagem) {
-          mensagens.add(mensagem);
-          return;
-        }
-        no.querySelectorAll(MESSAGE_SELECTOR).forEach((item) => mensagens.add(item));
-      }
-      function invalidarFormatacao(mensagem) {
-        mensagem.querySelectorAll("[data-caiextras-formatado]").forEach((elemento) => {
-          elemento.removeAttribute("data-caiextras-formatado");
-        });
-      }
-      function iniciarMonitoramento({
-        aoAtualizarMensagem,
-        aoAtualizarAnuncios,
-        aoFecharModal
-      }) {
-        let agendado = false;
-        const mensagensPendentes = /* @__PURE__ */ new Set();
-        let atualizarAnuncios = false;
-        let fecharModalPendente = false;
-        const detectarAtualizacaoDeInterface = (no) => {
-          const elemento = no instanceof Element ? no : no.parentElement;
-          if (!(elemento instanceof Element)) return;
-          if (elemento.matches(AD_BUTTON_SELECTOR) || elemento.querySelector(AD_BUTTON_SELECTOR)) {
-            atualizarAnuncios = true;
-          }
-          const dialogo = elemento.matches(DIALOG_SELECTOR) ? elemento : elemento.closest(DIALOG_SELECTOR) || elemento.querySelector(DIALOG_SELECTOR);
-          if (dialogo) {
-            fecharModalPendente = true;
-          }
-        };
-        const processarAtualizacoes = () => {
-          agendado = false;
+      function iniciarMonitoramento({ aoAtualizar }) {
+        const observador = new MutationObserver((mutacoes) => {
+          mutacoes.forEach((mutacao) => {
+            let alvo = mutacao.target;
+            if (mutacao.type === "characterData") {
+              alvo = alvo.parentElement;
+            }
+            if (alvo instanceof Element) {
+              const mensagem = alvo.closest(MESSAGE_SELECTOR);
+              if (mensagem) {
+                mensagem.querySelectorAll("[data-caiextras-formatado]").forEach((elemento) => {
+                  elemento.removeAttribute("data-caiextras-formatado");
+                });
+              }
+            }
+            mutacao.addedNodes.forEach((no) => {
+              if (no.nodeType !== Node.ELEMENT_NODE) return;
+              const mensagem = no.closest(MESSAGE_SELECTOR);
+              if (mensagem) {
+                mensagem.querySelectorAll("[data-caiextras-formatado]").forEach((elemento) => {
+                  elemento.removeAttribute("data-caiextras-formatado");
+                });
+              }
+            });
+          });
           observador.disconnect();
           try {
-            mensagensPendentes.forEach(aoAtualizarMensagem);
-            mensagensPendentes.clear();
-            if (atualizarAnuncios) {
-              aoAtualizarAnuncios();
-              atualizarAnuncios = false;
-            }
-            if (fecharModalPendente) {
-              aoFecharModal();
-              fecharModalPendente = false;
-            }
+            aoAtualizar();
           } finally {
             observador.observe(document.body, {
               childList: true,
               characterData: true,
               subtree: true
             });
-          }
-        };
-        const agendarAtualizacoes = () => {
-          if (agendado) return;
-          agendado = true;
-          requestAnimationFrame(processarAtualizacoes);
-        };
-        const observador = new MutationObserver((mutacoes) => {
-          mutacoes.forEach((mutacao) => {
-            if (mutacao.type === "characterData") {
-              const mensagem = obterMensagem(mutacao.target);
-              if (mensagem) {
-                mensagensPendentes.add(mensagem);
-                invalidarFormatacao(mensagem);
-              }
-              detectarAtualizacaoDeInterface(mutacao.target);
-              return;
-            }
-            const mensagemDoAlvo = obterMensagem(mutacao.target);
-            if (mensagemDoAlvo) {
-              mensagensPendentes.add(mensagemDoAlvo);
-              invalidarFormatacao(mensagemDoAlvo);
-            }
-            mutacao.addedNodes.forEach((no) => {
-              adicionarMensagens(no, mensagensPendentes);
-              detectarAtualizacaoDeInterface(no);
-            });
-          });
-          mensagensPendentes.forEach(invalidarFormatacao);
-          if (mensagensPendentes.size || atualizarAnuncios || fecharModalPendente) {
-            agendarAtualizacoes();
           }
         });
         observador.observe(document.body, {
@@ -265,9 +207,7 @@
         aplicarEstilos();
         formatarMensagens();
         iniciarMonitoramento({
-          aoAtualizarMensagem: formatarMensagens
-          //aoAtualizarAnuncios: ocultarAnuncios,
-          //aoFecharModal: fecharModal
+          aoAtualizar: formatarMensagens
         });
       }
       iniciar();

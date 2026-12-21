@@ -1,122 +1,46 @@
-import {
-    AD_BUTTON_SELECTOR,
-    DIALOG_SELECTOR,
-    MESSAGE_SELECTOR
-} from '../config/selectors.js';
+import { MESSAGE_SELECTOR } from '../config/selectors.js';
 
-function obterMensagem(no) {
-    const elemento = no instanceof Element ? no : no.parentElement;
-    if (!(elemento instanceof Element)) return null;
+export function iniciarMonitoramento({ aoAtualizar }) {
+    const observador = new MutationObserver(mutacoes => {
+        mutacoes.forEach(mutacao => {
+            let alvo = mutacao.target;
 
-    return elemento.matches(MESSAGE_SELECTOR)
-        ? elemento
-        : elemento.closest(MESSAGE_SELECTOR);
-}
+            if (mutacao.type === 'characterData') {
+                alvo = alvo.parentElement;
+            }
 
-function adicionarMensagens(no, mensagens) {
-    if (!(no instanceof Element)) return;
+            if (alvo instanceof Element) {
+                const mensagem = alvo.closest(MESSAGE_SELECTOR);
 
-    const mensagem = obterMensagem(no);
-    if (mensagem) {
-        mensagens.add(mensagem);
-        return;
-    }
+                if (mensagem) {
+                    mensagem.querySelectorAll('[data-caiextras-formatado]').forEach(elemento => {
+                        elemento.removeAttribute('data-caiextras-formatado');
+                    });
+                }
+            }
 
-    no.querySelectorAll(MESSAGE_SELECTOR).forEach(item => mensagens.add(item));
-}
+            mutacao.addedNodes.forEach(no => {
+                if (no.nodeType !== Node.ELEMENT_NODE) return;
 
-function invalidarFormatacao(mensagem) {
-    mensagem.querySelectorAll('[data-caiextras-formatado]').forEach(elemento => {
-        elemento.removeAttribute('data-caiextras-formatado');
-    });
-}
+                const mensagem = no.closest(MESSAGE_SELECTOR);
 
-export function iniciarMonitoramento({
-    aoAtualizarMensagem,
-    aoAtualizarAnuncios,
-    aoFecharModal
-}) {
-    let agendado = false;
-    const mensagensPendentes = new Set();
-    let atualizarAnuncios = false;
-    let fecharModalPendente = false;
+                if (mensagem) {
+                    mensagem.querySelectorAll('[data-caiextras-formatado]').forEach(elemento => {
+                        elemento.removeAttribute('data-caiextras-formatado');
+                    });
+                }
+            });
+        });
 
-    const detectarAtualizacaoDeInterface = no => {
-        const elemento = no instanceof Element ? no : no.parentElement;
-        if (!(elemento instanceof Element)) return;
-
-        if (elemento.matches(AD_BUTTON_SELECTOR) || elemento.querySelector(AD_BUTTON_SELECTOR)) {
-            atualizarAnuncios = true;
-        }
-
-        const dialogo = elemento.matches(DIALOG_SELECTOR)
-            ? elemento
-            : elemento.closest(DIALOG_SELECTOR) || elemento.querySelector(DIALOG_SELECTOR);
-
-        if (dialogo) {
-            fecharModalPendente = true;
-        }
-    };
-
-    const processarAtualizacoes = () => {
-        agendado = false;
         observador.disconnect();
-
         try {
-            mensagensPendentes.forEach(aoAtualizarMensagem);
-            mensagensPendentes.clear();
-
-            if (atualizarAnuncios) {
-                aoAtualizarAnuncios();
-                atualizarAnuncios = false;
-            }
-
-            if (fecharModalPendente) {
-                aoFecharModal();
-                fecharModalPendente = false;
-            }
+            aoAtualizar();
         } finally {
             observador.observe(document.body, {
                 childList: true,
                 characterData: true,
                 subtree: true
             });
-        }
-    };
-
-    const agendarAtualizacoes = () => {
-        if (agendado) return;
-        agendado = true;
-        requestAnimationFrame(processarAtualizacoes);
-    };
-
-    const observador = new MutationObserver(mutacoes => {
-        mutacoes.forEach(mutacao => {
-            if (mutacao.type === 'characterData') {
-                const mensagem = obterMensagem(mutacao.target);
-                if (mensagem) {
-                    mensagensPendentes.add(mensagem);
-                    invalidarFormatacao(mensagem);
-                }
-                detectarAtualizacaoDeInterface(mutacao.target);
-                return;
-            }
-
-            const mensagemDoAlvo = obterMensagem(mutacao.target);
-            if (mensagemDoAlvo) {
-                mensagensPendentes.add(mensagemDoAlvo);
-                invalidarFormatacao(mensagemDoAlvo);
-            }
-
-            mutacao.addedNodes.forEach(no => {
-                adicionarMensagens(no, mensagensPendentes);
-                detectarAtualizacaoDeInterface(no);
-            });
-        });
-
-        mensagensPendentes.forEach(invalidarFormatacao);
-        if (mensagensPendentes.size || atualizarAnuncios || fecharModalPendente) {
-            agendarAtualizacoes();
         }
     });
 
